@@ -1,3 +1,21 @@
+# 🚀 iCMSVPS — Dépôt de la Plateforme CMS Multi-Tenant + Stack iVPS (historique)
+
+> **Évolution du projet :** ce dépôt contient désormais deux niveaux :
+>
+> 1. **[`cms-host-platform/`](cms-host-platform/README.md)** — la **plateforme d'hébergement CMS multi-tenant** complète (Fedora 41+ / Rootless Podman / Btrfs / SELinux / Caddy piloté en JSON / FOSSBilling / MCP), livrable cible issue du [plan d'action](plan_d_action_agent_de_d_veloppement_autonome_plateforme_cms_multi_tenant.md). Voir [`cms-host-platform/docs/ARCHITECTURE.md`](cms-host-platform/docs/ARCHITECTURE.md) et [`cms-host-platform/docs/RUNBOOK.md`](cms-host-platform/docs/RUNBOOK.md).
+> 2. Le contenu ci-dessous — la **stack iVPS historique** (Zoraxy + Cockpit + pgAdmin + WireGuard), conservée comme source de migration : ses conventions (`scripts/common.sh`, `bonne_pratique.md`, `Architecture de la Stack VPS.md`) et sa brique WireGuard ont été reprises et modernisées dans `cms-host-platform/bootstrap/`.
+
+**Déploiement de la plateforme CMS en 4 commandes** (VPS Fedora Server neuf) :
+
+```bash
+git clone <url-de-ce-depot> cms-host-platform && cd cms-host-platform
+cp .env.example .env && vim .env     # ROOT_DOMAIN, INFOMANIAK_API_TOKEN, INFOMANIAK_ZONE_ID
+sudo ./bootstrap/setup-node.sh       # idempotent
+sudo ./scripts/ops/healthcheck-node.sh
+```
+
+---
+
 # 🚀 IVPS - Stack d'Administration VPS Hybride, Sécurisée & VPN WireGuard
 
 [![Podman](https://img.shields.io/badge/Podman-Rootless%20%2B%20Rootful-892CA0?logo=podman&logoColor=white)](https://podman.io/)
