@@ -53,15 +53,27 @@ async def attach_domain(
             Domain.__table__.update().where(Domain.tenant_id == tenant_id).values(is_primary=False)
         )
     domain = Domain(
-        tenant_id=tenant_id, hostname=hostname, is_primary=body.set_as_primary,
-        dns_verified=True, caddy_route_injected=True,
+        tenant_id=tenant_id,
+        hostname=hostname,
+        is_primary=body.set_as_primary,
+        dns_verified=True,
+        caddy_route_injected=True,
     )
     db.add(domain)
     db.commit()
-    audit(db, f"api:{key.name}", "domain.attach", tenant_id,
-          {"hostname": hostname, "set_as_primary": body.set_as_primary})
-    return {"hostname": hostname, "dns_verified": True, "caddy_route_injected": True,
-            "is_primary": body.set_as_primary}
+    audit(
+        db,
+        f"api:{key.name}",
+        "domain.attach",
+        tenant_id,
+        {"hostname": hostname, "set_as_primary": body.set_as_primary},
+    )
+    return {
+        "hostname": hostname,
+        "dns_verified": True,
+        "caddy_route_injected": True,
+        "is_primary": body.set_as_primary,
+    }
 
 
 @router.get("")
@@ -74,8 +86,13 @@ async def list_domains(
     get_tenant_or_404(db, tenant_id)
     domains = db.execute(select(Domain).where(Domain.tenant_id == tenant_id)).scalars().all()
     return [
-        {"id": d.id, "hostname": d.hostname, "is_primary": d.is_primary,
-         "dns_verified": d.dns_verified, "caddy_route_injected": d.caddy_route_injected}
+        {
+            "id": d.id,
+            "hostname": d.hostname,
+            "is_primary": d.is_primary,
+            "dns_verified": d.dns_verified,
+            "caddy_route_injected": d.caddy_route_injected,
+        }
         for d in domains
     ]
 

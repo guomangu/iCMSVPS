@@ -19,15 +19,21 @@ class ResourceScaler:
         self.settings = get_settings()
 
     async def read_usage(self, node, uid: int) -> dict:
-        r = await self.executor.execute(
-            node, "read-usage", str(uid), self.settings.tenants_root
-        )
+        r = await self.executor.execute(node, "read-usage", str(uid), self.settings.tenants_root)
         if not r.ok:
             raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"lecture usage: {r.stderr.strip()}")
         return json.loads(r.stdout) if r.stdout.strip() else {}
 
-    async def scale(self, tenant: Tenant, node, cpu: int | None, memory_mb: int | None,
-                    disk_gb: int | None, io_weight: int | None, tasks_max: int | None) -> Tenant:
+    async def scale(
+        self,
+        tenant: Tenant,
+        node,
+        cpu: int | None,
+        memory_mb: int | None,
+        disk_gb: int | None,
+        io_weight: int | None,
+        tasks_max: int | None,
+    ) -> Tenant:
         if disk_gb is not None and disk_gb < tenant.disk_quota_gb:
             usage = await self.read_usage(node, tenant.uid)
             used_gb = float(usage.get("disk_used_gb", 0))
@@ -45,8 +51,13 @@ class ResourceScaler:
         new_io = io_weight if io_weight is not None else tenant.io_weight
         new_tasks = tasks_max if tasks_max is not None else tenant.tasks_max
         r = await self.executor.execute(
-            node, "set-cgroups", str(tenant.uid), str(new_cpu), str(new_mem),
-            str(new_io), str(new_tasks),
+            node,
+            "set-cgroups",
+            str(tenant.uid),
+            str(new_cpu),
+            str(new_mem),
+            str(new_io),
+            str(new_tasks),
         )
         if not r.ok:
             raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"set-cgroups: {r.stderr.strip()}")

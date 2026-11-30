@@ -52,11 +52,17 @@ async def create_tenant(
     async with locks.tenant_lock(spec.slug):
         if db.get(Tenant, spec.slug) is not None:
             raise HTTPException(status.HTTP_409_CONFLICT, "slug déjà existant")
-        job = Job(id=secrets.token_hex(16), job_type="provision",
-                  tenant_id=spec.slug, status="pending", progress_step="queued")
+        job = Job(
+            id=secrets.token_hex(16),
+            job_type="provision",
+            tenant_id=spec.slug,
+            status="pending",
+            progress_step="queued",
+        )
         db.add(job)
         db.commit()
         if async_:
+
             async def _run() -> None:
                 with suppress(Exception):
                     await provisioner.provision(spec, node, job)
@@ -64,10 +70,19 @@ async def create_tenant(
             background.add_task(_run)
             return {"job_id": job.id, "status": "accepted"}
         tenant = await provisioner.provision(spec, node, job)
-        audit(db, f"api:{key.name}", "tenant.create", tenant.slug,
-              {"cms_type": spec.cms_type, "uid": tenant.uid})
-        return {"tenant": tenant.slug, "status": tenant.status, "job_id": job.id,
-                "url": f"https://{tenant.default_subdomain}"}
+        audit(
+            db,
+            f"api:{key.name}",
+            "tenant.create",
+            tenant.slug,
+            {"cms_type": spec.cms_type, "uid": tenant.uid},
+        )
+        return {
+            "tenant": tenant.slug,
+            "status": tenant.status,
+            "job_id": job.id,
+            "url": f"https://{tenant.default_subdomain}",
+        }
 
 
 @router.get("")
@@ -83,8 +98,13 @@ async def list_tenants(
         q = q.where(Tenant.slug == key.allowed_tenant_id)
     tenants = db.execute(q).scalars().all()
     return [
-        {"slug": t.slug, "cms_type": t.cms_type, "status": t.status,
-         "uid": t.uid, "default_subdomain": t.default_subdomain}
+        {
+            "slug": t.slug,
+            "cms_type": t.cms_type,
+            "status": t.status,
+            "uid": t.uid,
+            "default_subdomain": t.default_subdomain,
+        }
         for t in tenants
     ]
 
@@ -97,11 +117,20 @@ async def get_tenant(
 ) -> dict:
     enforce_tenant_ownership(key, tenant_id)
     t = get_tenant_or_404(db, tenant_id)
-    return {"slug": t.slug, "cms_type": t.cms_type, "status": t.status, "uid": t.uid,
-            "node_id": t.node_id, "published_port": t.published_port,
-            "default_subdomain": t.default_subdomain,
-            "cpu_quota_percent": t.cpu_quota_percent, "memory_max_mb": t.memory_max_mb,
-            "disk_quota_gb": t.disk_quota_gb, "io_weight": t.io_weight, "tasks_max": t.tasks_max}
+    return {
+        "slug": t.slug,
+        "cms_type": t.cms_type,
+        "status": t.status,
+        "uid": t.uid,
+        "node_id": t.node_id,
+        "published_port": t.published_port,
+        "default_subdomain": t.default_subdomain,
+        "cpu_quota_percent": t.cpu_quota_percent,
+        "memory_max_mb": t.memory_max_mb,
+        "disk_quota_gb": t.disk_quota_gb,
+        "io_weight": t.io_weight,
+        "tasks_max": t.tasks_max,
+    }
 
 
 @router.delete("/{tenant_id}", status_code=status.HTTP_202_ACCEPTED)
@@ -141,12 +170,21 @@ async def scale_tenant(
     node = db.get(Node, t.node_id)
     async with locks.tenant_lock(tenant_id):
         t = await ResourceScaler(db).scale(
-            t, node, spec.cpu_quota_percent, spec.memory_max_mb, spec.disk_quota_gb,
-            spec.io_weight, spec.tasks_max,
+            t,
+            node,
+            spec.cpu_quota_percent,
+            spec.memory_max_mb,
+            spec.disk_quota_gb,
+            spec.io_weight,
+            spec.tasks_max,
         )
     audit(db, f"api:{key.name}", "tenant.scale", tenant_id, spec.model_dump())
-    return {"slug": t.slug, "cpu_quota_percent": t.cpu_quota_percent,
-            "memory_max_mb": t.memory_max_mb, "disk_quota_gb": t.disk_quota_gb}
+    return {
+        "slug": t.slug,
+        "cpu_quota_percent": t.cpu_quota_percent,
+        "memory_max_mb": t.memory_max_mb,
+        "disk_quota_gb": t.disk_quota_gb,
+    }
 
 
 @router.post("/{tenant_id}/suspend")
@@ -201,13 +239,22 @@ async def change_admin_password(
     t = get_tenant_or_404(db, tenant_id)
     node = db.get(Node, t.node_id)
     r = await TenantProvisioner(db).executor.execute(
-        node, "change-password", str(t.uid), t.cms_type, body.new_password,
+        node,
+        "change-password",
+        str(t.uid),
+        t.cms_type,
+        body.new_password,
         get_settings().tenants_root,
     )
     if not r.ok:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, r.stderr.strip())
-    audit(db, f"api:{key.name}", "tenant.admin-password", tenant_id,
-          {"new_password": body.new_password})
+    audit(
+        db,
+        f"api:{key.name}",
+        "tenant.admin-password",
+        tenant_id,
+        {"new_password": body.new_password},
+    )
     return {"slug": tenant_id, "status": "password_changed"}
 
 
@@ -253,6 +300,7 @@ async def tenant_backup(
     mgr = BackupManager(db)
     job = mgr._job("backup", t, f"api:{key.name}")
     if async_:
+
         async def _run() -> None:
             with suppress(Exception):
                 await mgr.trigger_backup(t, db.get(Node, t.node_id), f"api:{key.name}", job)
@@ -272,8 +320,13 @@ async def list_backups(
     enforce_tenant_ownership(key, tenant_id)
     t = get_tenant_or_404(db, tenant_id)
     return [
-        {"id": b.id, "snapshot_id": b.snapshot_id, "size_bytes": b.size_bytes,
-         "status": b.status, "triggered_by": b.triggered_by,
-         "created_at": b.created_at.isoformat()}
+        {
+            "id": b.id,
+            "snapshot_id": b.snapshot_id,
+            "size_bytes": b.size_bytes,
+            "status": b.status,
+            "triggered_by": b.triggered_by,
+            "created_at": b.created_at.isoformat(),
+        }
         for b in BackupManager(db).list_backups(t)
     ]

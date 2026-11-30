@@ -19,8 +19,14 @@ async def list_nodes(
 ) -> list[dict]:
     nodes = db.execute(select(Node)).scalars().all()
     return [
-        {"id": n.id, "hostname": n.hostname, "public_ip": n.public_ip,
-         "is_local": n.is_local, "ssh_user": n.ssh_user, "ssh_port": n.ssh_port}
+        {
+            "id": n.id,
+            "hostname": n.hostname,
+            "public_ip": n.public_ip,
+            "is_local": n.is_local,
+            "ssh_user": n.ssh_user,
+            "ssh_port": n.ssh_port,
+        }
         for n in nodes
     ]
 
@@ -32,8 +38,11 @@ async def register_node(
     key: ApiKey = Depends(require_permission("nodes:create")),
 ) -> dict:
     node = Node(
-        hostname=body.hostname, public_ip=body.public_ip,
-        ssh_user=body.ssh_user, ssh_port=body.ssh_port, is_local=False,
+        hostname=body.hostname,
+        public_ip=body.public_ip,
+        ssh_user=body.ssh_user,
+        ssh_port=body.ssh_port,
+        is_local=False,
     )
     db.add(node)
     db.commit()

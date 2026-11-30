@@ -55,10 +55,17 @@ class NodeExecutor:
         s = get_settings()
         remote_cmd = " ".join([self.helper, *(shlex.quote(a) for a in args)])
         ssh_argv = [
-            "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10",
-            "-p", str(node.ssh_port or s.ssh_port),
+            "ssh",
+            "-o",
+            "BatchMode=yes",
+            "-o",
+            "ConnectTimeout=10",
+            "-p",
+            str(node.ssh_port or s.ssh_port),
             f"{node.ssh_user or s.ssh_user}@{node.public_ip}",
-            "sudo", "-n", remote_cmd,
+            "sudo",
+            "-n",
+            remote_cmd,
         ]
         return await self._run(ssh_argv)
 
@@ -74,7 +81,12 @@ class NodeExecutor:
             return await self._run(["bash", script_path, *args])
         remote_cmd = " ".join(["bash", "-s", "--", script_path, *(shlex.quote(a) for a in args)])
         ssh_argv = [
-            "ssh", "-o", "BatchMode=yes", "-p", str(node.ssh_port or s.ssh_port),
-            f"{node.ssh_user or s.ssh_user}@{node.public_ip}", remote_cmd,
+            "ssh",
+            "-o",
+            "BatchMode=yes",
+            "-p",
+            str(node.ssh_port or s.ssh_port),
+            f"{node.ssh_user or s.ssh_user}@{node.public_ip}",
+            remote_cmd,
         ]
         return await self._run(ssh_argv)

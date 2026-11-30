@@ -43,8 +43,9 @@ class ProvisioningError(Exception):
 
 
 class TenantProvisioner:
-    def __init__(self, db: Session, executor: NodeExecutor | None = None,
-                 caddy: CaddyClient | None = None) -> None:
+    def __init__(
+        self, db: Session, executor: NodeExecutor | None = None, caddy: CaddyClient | None = None
+    ) -> None:
         self.db = db
         self.executor = executor or NodeExecutor()
         self.caddy = caddy or CaddyClient()
@@ -57,8 +58,13 @@ class TenantProvisioner:
         )
 
     def _job(self, job_type: str, tenant_slug: str | None) -> Job:
-        job = Job(id=secrets.token_hex(16), job_type=job_type, tenant_id=tenant_slug,
-                  status="running", progress_step=STEPS[0])
+        job = Job(
+            id=secrets.token_hex(16),
+            job_type=job_type,
+            tenant_id=tenant_slug,
+            status="running",
+            progress_step=STEPS[0],
+        )
         self.db.add(job)
         self.db.commit()
         return job
@@ -151,7 +157,10 @@ class TenantProvisioner:
             if not r.ok:
                 raise ProvisioningError("subvolume_quota", r.stderr.strip())
             r = await self.executor.execute(
-                node, "set-btrfs-quota", str(tenant.uid), str(spec.disk_quota_gb),
+                node,
+                "set-btrfs-quota",
+                str(tenant.uid),
+                str(spec.disk_quota_gb),
                 self.settings.tenants_root,
             )
             if not r.ok:
@@ -160,9 +169,13 @@ class TenantProvisioner:
 
             self._progress(job, "cgroups")
             r = await self.executor.execute(
-                node, "set-cgroups", str(tenant.uid),
-                str(spec.cpu_quota_percent), str(spec.memory_max_mb),
-                str(spec.io_weight), str(spec.tasks_max),
+                node,
+                "set-cgroups",
+                str(tenant.uid),
+                str(spec.cpu_quota_percent),
+                str(spec.memory_max_mb),
+                str(spec.io_weight),
+                str(spec.tasks_max),
             )
             if not r.ok:
                 raise ProvisioningError("cgroups", r.stderr.strip())
@@ -173,19 +186,30 @@ class TenantProvisioner:
             admin_password = secrets.token_urlsafe(24)
             quadlets = self.render_quadlets(tenant, db_password, admin_password)
             r = await self.executor.execute(
-                node, "write-quadlets", str(tenant.uid), json.dumps(quadlets),
+                node,
+                "write-quadlets",
+                str(tenant.uid),
+                json.dumps(quadlets),
                 self.settings.tenants_root,
             )
             if not r.ok:
                 raise ProvisioningError("quadlets_secrets", r.stderr.strip())
             r = await self.executor.execute(
-                node, "write-secret", str(tenant.uid), "DB_PASSWORD", db_password,
+                node,
+                "write-secret",
+                str(tenant.uid),
+                "DB_PASSWORD",
+                db_password,
                 self.settings.tenants_root,
             )
             if not r.ok:
                 raise ProvisioningError("quadlets_secrets", r.stderr.strip())
             r = await self.executor.execute(
-                node, "write-secret", str(tenant.uid), "ADMIN_PASSWORD", admin_password,
+                node,
+                "write-secret",
+                str(tenant.uid),
+                "ADMIN_PASSWORD",
+                admin_password,
                 self.settings.tenants_root,
             )
             if not r.ok:
@@ -202,8 +226,14 @@ class TenantProvisioner:
 
             self._progress(job, "init_cms")
             r = await self.executor.execute(
-                node, "init-cms", str(tenant.uid), tenant.cms_type, slug,
-                self.settings.root_domain, admin_password, self.settings.tenants_root,
+                node,
+                "init-cms",
+                str(tenant.uid),
+                tenant.cms_type,
+                slug,
+                self.settings.root_domain,
+                admin_password,
+                self.settings.tenants_root,
             )
             if not r.ok:
                 raise ProvisioningError("init_cms", r.stderr.strip())
@@ -214,8 +244,11 @@ class TenantProvisioner:
             await self.caddy.add_tenant_route(slug, hostname, tenant.published_port)
             self.db.add(
                 Domain(
-                    tenant_id=slug, hostname=hostname, is_primary=True,
-                    dns_verified=True, caddy_route_injected=True,
+                    tenant_id=slug,
+                    hostname=hostname,
+                    is_primary=True,
+                    dns_verified=True,
+                    caddy_route_injected=True,
                 )
             )
             self.db.commit()
@@ -225,18 +258,30 @@ class TenantProvisioner:
             tenant.status = "active"
             self.db.add(
                 AuditLog(
-                    actor="control-plane", action="tenant.provision", tenant_id=slug,
-                    detail_json=json.dumps(redact_sensitive({
-                        "cms_type": tenant.cms_type, "uid": tenant.uid,
-                        "port": tenant.published_port,
-                        "admin_password": admin_password,
-                    })),
+                    actor="control-plane",
+                    action="tenant.provision",
+                    tenant_id=slug,
+                    detail_json=json.dumps(
+                        redact_sensitive(
+                            {
+                                "cms_type": tenant.cms_type,
+                                "uid": tenant.uid,
+                                "port": tenant.published_port,
+                                "admin_password": admin_password,
+                            }
+                        )
+                    ),
                 )
             )
             job.status = "done"
-            job.result_json = json.dumps({"tenant": slug, "uid": tenant.uid,
-                                          "port": tenant.published_port,
-                                          "admin_username": tenant.admin_username})
+            job.result_json = json.dumps(
+                {
+                    "tenant": slug,
+                    "uid": tenant.uid,
+                    "port": tenant.published_port,
+                    "admin_username": tenant.admin_username,
+                }
+            )
             job.finished_at = utcnow()
             self.db.commit()
             return tenant
@@ -261,20 +306,25 @@ class TenantProvisioner:
                     await self.caddy.remove_tenant_route(tenant.slug)
                     self.db.query(Domain).filter(Domain.tenant_id == tenant.slug).delete()
                 elif step == "start_pod":
-                    await self.executor.execute(node, "stop-pod", str(tenant.uid),
-                                                self.settings.tenants_root)
+                    await self.executor.execute(
+                        node, "stop-pod", str(tenant.uid), self.settings.tenants_root
+                    )
                 elif step == "quadlets_secrets":
-                    await self.executor.execute(node, "delete-quadlets", str(tenant.uid),
-                                                self.settings.tenants_root)
+                    await self.executor.execute(
+                        node, "delete-quadlets", str(tenant.uid), self.settings.tenants_root
+                    )
                 elif step == "cgroups":
-                    await self.executor.execute(node, "set-cgroups", str(tenant.uid),
-                                                "0", "0", "10", "64")
+                    await self.executor.execute(
+                        node, "set-cgroups", str(tenant.uid), "0", "0", "10", "64"
+                    )
                 elif step == "subvolume_quota":
-                    await self.executor.execute(node, "delete-subvolume", str(tenant.uid),
-                                                self.settings.tenants_root)
+                    await self.executor.execute(
+                        node, "delete-subvolume", str(tenant.uid), self.settings.tenants_root
+                    )
                 elif step == "system_user":
-                    await self.executor.execute(node, "delete-user", str(tenant.uid),
-                                                self.settings.tenants_root)
+                    await self.executor.execute(
+                        node, "delete-user", str(tenant.uid), self.settings.tenants_root
+                    )
                 self.db.commit()
             except Exception:  # noqa: BLE001
                 continue
@@ -289,9 +339,7 @@ class TenantProvisioner:
             dump_script = os.path.join(
                 self.settings.templates_dir, "..", "scripts/backup/pre-backup-dump.sh"
             )
-            await self.executor.run_script(
-                node, dump_script, "--tenant", f"tenant_{tenant.uid}"
-            )
+            await self.executor.run_script(node, dump_script, "--tenant", f"tenant_{tenant.uid}")
         root = self.settings.tenants_root
         await self.executor.execute(node, "delete-quadlets", str(tenant.uid), root)
         await self.executor.execute(node, "delete-subvolume", str(tenant.uid), root)

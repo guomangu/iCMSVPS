@@ -24,7 +24,10 @@ class TestTenantLocks:
 
         asyncio.run(run())
         assert order == ["a-in", "a-out", "b-in", "b-out"] or order == [
-            "b-in", "b-out", "a-in", "a-out",
+            "b-in",
+            "b-out",
+            "a-in",
+            "a-out",
         ]
 
     def test_different_tenants_concurrent(self):
@@ -74,7 +77,9 @@ class TestNodeExecutor:
         monkeypatch.setattr(ex, "_run", fake_run)
         asyncio.run(ex.run_local_helper("read-usage", "10001", "/srv/tenants"))
         assert captured["argv"][:3] == [
-            "sudo", "-n", "/usr/local/libexec/cms-platform/cms-tenant-admin.sh",
+            "sudo",
+            "-n",
+            "/usr/local/libexec/cms-platform/cms-tenant-admin.sh",
         ]
         assert captured["argv"][3:] == ["read-usage", "10001", "/srv/tenants"]
 

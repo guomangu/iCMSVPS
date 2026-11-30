@@ -15,8 +15,14 @@ from app.models import ApiKey
 
 def _key(scope: str, allowed: str | None = None, active: bool = True) -> ApiKey:
     raw, prefix, hashed = generate_api_key()
-    k = ApiKey(name="t", key_prefix=prefix, key_hash=hashed, scope=scope,
-               allowed_tenant_id=allowed, is_active=active)
+    k = ApiKey(
+        name="t",
+        key_prefix=prefix,
+        key_hash=hashed,
+        scope=scope,
+        allowed_tenant_id=allowed,
+        is_active=active,
+    )
     k.raw = raw  # attribut de test uniquement
     return k
 

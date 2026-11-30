@@ -21,32 +21,78 @@ SCOPES = ("admin", "billing", "ai_agent", "client")
 # Matrice stricte : scope -> permissions. `tenants:delete` est volontairement
 # absent de ai_agent (défense en profondeur, testée en unit).
 PERMISSIONS: dict[str, frozenset[str]] = {
-    "admin": frozenset({
-        "tenants:create", "tenants:read", "tenants:delete", "tenants:suspend",
-        "tenants:unsuspend", "tenants:resources", "tenants:metrics", "tenants:logs",
-        "tenants:admin-password", "tenants:backups", "tenants:restore",
-        "domains:create", "domains:read", "domains:delete",
-        "jobs:read", "nodes:create", "nodes:read", "templates:read",
-        "api-keys:manage", "audit:read",
-    }),
-    "billing": frozenset({
-        "tenants:create", "tenants:read", "tenants:delete", "tenants:suspend",
-        "tenants:unsuspend", "tenants:resources", "tenants:admin-password",
-        "tenants:backups", "tenants:restore",
-        "domains:create", "domains:read", "domains:delete",
-        "jobs:read", "nodes:read", "templates:read",
-    }),
-    "ai_agent": frozenset({
-        "tenants:create", "tenants:read", "tenants:suspend", "tenants:unsuspend",
-        "tenants:resources", "tenants:metrics", "tenants:logs", "tenants:backups",
-        "domains:create", "domains:read",
-        "jobs:read", "nodes:read", "templates:read",
-    }),
-    "client": frozenset({
-        "tenants:read:self", "tenants:metrics:self", "tenants:logs:self",
-        "domains:create:self", "domains:read:self", "domains:delete:self",
-        "tenants:backups:self", "jobs:read:self",
-    }),
+    "admin": frozenset(
+        {
+            "tenants:create",
+            "tenants:read",
+            "tenants:delete",
+            "tenants:suspend",
+            "tenants:unsuspend",
+            "tenants:resources",
+            "tenants:metrics",
+            "tenants:logs",
+            "tenants:admin-password",
+            "tenants:backups",
+            "tenants:restore",
+            "domains:create",
+            "domains:read",
+            "domains:delete",
+            "jobs:read",
+            "nodes:create",
+            "nodes:read",
+            "templates:read",
+            "api-keys:manage",
+            "audit:read",
+        }
+    ),
+    "billing": frozenset(
+        {
+            "tenants:create",
+            "tenants:read",
+            "tenants:delete",
+            "tenants:suspend",
+            "tenants:unsuspend",
+            "tenants:resources",
+            "tenants:admin-password",
+            "tenants:backups",
+            "tenants:restore",
+            "domains:create",
+            "domains:read",
+            "domains:delete",
+            "jobs:read",
+            "nodes:read",
+            "templates:read",
+        }
+    ),
+    "ai_agent": frozenset(
+        {
+            "tenants:create",
+            "tenants:read",
+            "tenants:suspend",
+            "tenants:unsuspend",
+            "tenants:resources",
+            "tenants:metrics",
+            "tenants:logs",
+            "tenants:backups",
+            "domains:create",
+            "domains:read",
+            "jobs:read",
+            "nodes:read",
+            "templates:read",
+        }
+    ),
+    "client": frozenset(
+        {
+            "tenants:read:self",
+            "tenants:metrics:self",
+            "tenants:logs:self",
+            "domains:create:self",
+            "domains:read:self",
+            "domains:delete:self",
+            "tenants:backups:self",
+            "jobs:read:self",
+        }
+    ),
 }
 
 

@@ -17,8 +17,12 @@ audit_router = APIRouter(prefix="/audit-logs", tags=["audit"])
 
 def _to_out(k: ApiKey) -> ApiKeyOut:
     return ApiKeyOut(
-        id=k.id, name=k.name, key_prefix=k.key_prefix, scope=k.scope,
-        allowed_tenant_id=k.allowed_tenant_id, is_active=k.is_active,
+        id=k.id,
+        name=k.name,
+        key_prefix=k.key_prefix,
+        scope=k.scope,
+        allowed_tenant_id=k.allowed_tenant_id,
+        is_active=k.is_active,
         created_at=k.created_at.isoformat(),
         last_used_at=k.last_used_at.isoformat() if k.last_used_at else None,
     )
@@ -32,13 +36,21 @@ async def create_api_key(
 ) -> dict:
     raw, prefix, hashed = generate_api_key()
     record = ApiKey(
-        name=body.name, key_prefix=prefix, key_hash=hashed, scope=body.scope,
+        name=body.name,
+        key_prefix=prefix,
+        key_hash=hashed,
+        scope=body.scope,
         allowed_tenant_id=body.allowed_tenant_id if body.scope == "client" else None,
     )
     db.add(record)
     db.commit()
-    audit(db, f"api:{key.name}", "api-key.create", body.allowed_tenant_id,
-          {"name": body.name, "scope": body.scope})
+    audit(
+        db,
+        f"api:{key.name}",
+        "api-key.create",
+        body.allowed_tenant_id,
+        {"name": body.name, "scope": body.scope},
+    )
     out = _to_out(record).model_dump()
     out["key"] = raw
     return out
@@ -94,8 +106,13 @@ async def list_audit_logs(
         .all()
     )
     return [
-        {"id": entry.id, "actor": entry.actor, "action": entry.action,
-         "tenant_id": entry.tenant_id, "detail": json.loads(entry.detail_json),
-         "created_at": entry.created_at.isoformat()}
+        {
+            "id": entry.id,
+            "actor": entry.actor,
+            "action": entry.action,
+            "tenant_id": entry.tenant_id,
+            "detail": json.loads(entry.detail_json),
+            "created_at": entry.created_at.isoformat(),
+        }
         for entry in logs
     ]

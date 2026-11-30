@@ -17,9 +17,16 @@ class TestToolSurface:
         tools = asyncio.run(mcp_server.mcp.list_tools())
         names = {t.name for t in tools}
         expected = {
-            "list_tenants", "get_tenant_metrics", "provision_cms_tenant",
-            "scale_tenant_resources", "attach_custom_domain", "trigger_tenant_backup",
-            "list_tenant_backups", "suspend_tenant", "unsuspend_tenant", "get_job_status",
+            "list_tenants",
+            "get_tenant_metrics",
+            "provision_cms_tenant",
+            "scale_tenant_resources",
+            "attach_custom_domain",
+            "trigger_tenant_backup",
+            "list_tenant_backups",
+            "suspend_tenant",
+            "unsuspend_tenant",
+            "get_job_status",
         }
         assert expected <= names
 

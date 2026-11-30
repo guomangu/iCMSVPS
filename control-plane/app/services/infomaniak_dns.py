@@ -9,8 +9,13 @@ from app.config import get_settings
 
 
 class InfomaniakDnsClient:
-    def __init__(self, token: str | None = None, zone_id: str | None = None,
-                 base_url: str | None = None, timeout: float = 15.0) -> None:
+    def __init__(
+        self,
+        token: str | None = None,
+        zone_id: str | None = None,
+        base_url: str | None = None,
+        timeout: float = 15.0,
+    ) -> None:
         s = get_settings()
         self.token = token if token is not None else s.infomaniak_api_token
         self.zone_id = zone_id if zone_id is not None else s.infomaniak_zone_id

@@ -20,18 +20,24 @@ class BackupManager:
 
     def _job(self, job_type: str, tenant: Tenant, triggered_by: str) -> Job:
         job = Job(
-            id=secrets.token_hex(16), job_type=job_type, tenant_id=tenant.slug,
-            status="running", progress_step="dump",
+            id=secrets.token_hex(16),
+            job_type=job_type,
+            tenant_id=tenant.slug,
+            status="running",
+            progress_step="dump",
         )
         self.db.add(job)
         self.db.commit()
         return job
 
-    async def trigger_backup(self, tenant: Tenant, node, triggered_by: str = "api",
-                             job: Job | None = None) -> BackupRecord:
+    async def trigger_backup(
+        self, tenant: Tenant, node, triggered_by: str = "api", job: Job | None = None
+    ) -> BackupRecord:
         job = job or self._job("backup", tenant, triggered_by)
         record = BackupRecord(
-            tenant_id=tenant.slug, snapshot_id="pending", status="running",
+            tenant_id=tenant.slug,
+            snapshot_id="pending",
+            status="running",
             triggered_by=triggered_by,
         )
         self.db.add(record)
@@ -42,7 +48,8 @@ class BackupManager:
             r = await self.executor.run_script(
                 node,
                 f"{self.settings.templates_dir}/../scripts/backup/pre-backup-dump.sh",
-                "--tenant", f"tenant_{tenant.uid}",
+                "--tenant",
+                f"tenant_{tenant.uid}",
             )
             if not r.ok:
                 raise RuntimeError(f"pre-backup-dump: {r.stderr.strip()}")
@@ -51,7 +58,8 @@ class BackupManager:
             r = await self.executor.run_script(
                 node,
                 f"{self.settings.templates_dir}/../scripts/backup/restic-snapshot.sh",
-                "--tenant", f"tenant_{tenant.uid}",
+                "--tenant",
+                f"tenant_{tenant.uid}",
             )
             if not r.ok:
                 raise RuntimeError(f"restic snapshot: {r.stderr.strip()}")

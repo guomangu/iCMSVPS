@@ -20,9 +20,20 @@ class TestSlug:
     @pytest.mark.parametrize(
         "bad",
         [
-            "api", "billing", "admin", "www",  # réservés
-            "-abc", "ab", "A B C", "a;rm -rf /", "a$(whoami)", "a|b", "../etc",
-            "a\x00b", "x" * 30, "café",
+            "api",
+            "billing",
+            "admin",
+            "www",  # réservés
+            "-abc",
+            "ab",
+            "A B C",
+            "a;rm -rf /",
+            "a$(whoami)",
+            "a|b",
+            "../etc",
+            "a\x00b",
+            "x" * 30,
+            "café",
         ],
     )
     def test_rejected(self, bad):
@@ -37,9 +48,19 @@ class TestHostname:
     @pytest.mark.parametrize(
         "bad",
         [
-            "192.168.1.1", "10.0.0.1", "*.example.com", "api.example.com",
-            "billing.example.com", "a b.example.com", "a;id", "a|b", "a$(x)",
-            "a\x00b", "-bad.example.com", "under_score.example.com", "",
+            "192.168.1.1",
+            "10.0.0.1",
+            "*.example.com",
+            "api.example.com",
+            "billing.example.com",
+            "a b.example.com",
+            "a;id",
+            "a|b",
+            "a$(x)",
+            "a\x00b",
+            "-bad.example.com",
+            "under_score.example.com",
+            "",
         ],
     )
     def test_rejected(self, bad):

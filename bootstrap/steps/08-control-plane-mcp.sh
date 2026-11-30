@@ -29,9 +29,16 @@ create_venv() {
     if [[ ! -x "${DEPLOY_DIR}/.venv/bin/python" ]]; then
         python3 -m venv "${DEPLOY_DIR}/.venv"
         "${DEPLOY_DIR}/.venv/bin/pip" install --quiet --upgrade pip
-        "${DEPLOY_DIR}/.venv/bin/pip" install --quiet \
-            -e "${DEPLOY_DIR}/control-plane" -e "${DEPLOY_DIR}/mcp-server" \
-            alembic
+    fi
+    # Installation depuis les versions verrouillées (reproductible, cf. uv.lock).
+    if "${DEPLOY_DIR}/.venv/bin/pip" install --quiet \
+        -r "${DEPLOY_DIR}/control-plane/requirements.lock" \
+        -r "${DEPLOY_DIR}/mcp-server/requirements.lock" \
+        -e "${DEPLOY_DIR}/control-plane" -e "${DEPLOY_DIR}/mcp-server"; then
+        log_success "Dépendances verrouillées installées (requirements.lock)."
+    else
+        log_error "Échec de l'installation des dépendances verrouillées."
+        exit 1
     fi
     chown -R "${CP_USER}:${CP_USER}" "${DEPLOY_DIR}/.venv"
     log_success "Environnement Python prêt."

@@ -1,0 +1,60 @@
+# CI minimaliste et légère (Zero-Bloat) : aucun service lourd, que des linters/tests.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/ruff-action@v1
+      - name: ruff check
+        run: ruff check control-plane mcp-server tests
+      - name: ruff format --check
+        run: ruff format --check control-plane mcp-server tests
+
+  test-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installer les dépendances verrouillées
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r control-plane/requirements.lock -r mcp-server/requirements.lock
+      - name: pytest tests/unit
+        run: python -m pytest tests/unit -q
+
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer shellcheck
+        run: sudo apt-get update && sudo apt-get install -y shellcheck
+      - name: shellcheck -x sur tous les scripts .sh
+        run: |
+          find bootstrap scripts control-plane/privileged-helpers templates tests -name '*.sh' -print0 \
+            | xargs -0 shellcheck -x -S warning
+
+  php-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer php-cli
+        run: sudo apt-get update && sudo apt-get install -y php-cli
+      - name: php -l sur les extensions FOSSBilling
+        run: |
+          find fossbilling/extensions -name '*.php' -print0 | xargs -0 -n1 php -l
+
+  shell-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests shell du helper privilégié (non-root, non destructifs)
+        run: bash tests/shell/test_cms_tenant_admin.sh

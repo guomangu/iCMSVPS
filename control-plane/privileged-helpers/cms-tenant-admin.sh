@@ -19,7 +19,13 @@ validate_uid() {
 
 validate_slug() {
     local slug="$1"
-    [[ "$slug" =~ ^[a-z0-9][a-z0-9-]{2,24}$ ]] || err "slug invalide: $slug"
+    [[ "$slug" =~ ^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$ ]] || err "slug invalide: $slug"
+}
+
+validate_root() {
+    local root="$1"
+    [[ "$(realpath -m "$root")" == "$(realpath -m "$TENANTS_ROOT")" ]] \
+        || err "racine non autorisée (hors $TENANTS_ROOT): $root"
 }
 
 tenant_path() {
@@ -29,7 +35,10 @@ tenant_path() {
 
 validate_tenant_path() {
     local path="$1" uid="$2"
-    [[ "$path" == "$(tenant_path "$uid")" || "$path" == "$(tenant_path "$uid")"/* ]] \
+    local canon base
+    base="$(realpath -m "$TENANTS_ROOT")"
+    canon="$(realpath -m "$path")"
+    [[ "$canon" == "${base}/tenant_${uid}" || "$canon" == "${base}/tenant_${uid}/"* ]] \
         || err "chemin hors confinement: $path"
 }
 
@@ -53,6 +62,7 @@ sysuser() {
 
 cmd_create_user() {
     local uid="$1" slug="$2" root="${3:-$TENANTS_ROOT}"
+    validate_root "$root"
     validate_uid "$uid"; validate_slug "$slug"
     local name home
     name="$(user_name "$uid")"
@@ -65,6 +75,7 @@ cmd_create_user() {
 
 cmd_delete_user() {
     local uid="$1" root="${2:-$TENANTS_ROOT}"
+    validate_root "$root"
     validate_uid "$uid"
     local name
     name="$(user_name "$uid")"
@@ -75,6 +86,7 @@ cmd_delete_user() {
 
 cmd_create_subvolume() {
     local uid="$1" root="${2:-$TENANTS_ROOT}"
+    validate_root "$root"
     validate_uid "$uid"
     local path
     path="$(tenant_path "$uid")"
@@ -89,6 +101,7 @@ cmd_create_subvolume() {
 
 cmd_delete_subvolume() {
     local uid="$1" root="${2:-$TENANTS_ROOT}"
+    validate_root "$root"
     validate_uid "$uid"
     local path
     path="$(tenant_path "$uid")"
@@ -98,6 +111,7 @@ cmd_delete_subvolume() {
 
 cmd_set_btrfs_quota() {
     local uid="$1" gb="$2" root="${3:-$TENANTS_ROOT}"
+    validate_root "$root"
     validate_uid "$uid"
     [[ "$gb" =~ ^[0-9]+$ ]] || err "quota non numérique: $gb"
     local path qgroup
@@ -118,6 +132,7 @@ cmd_set_cgroups() {
 
 cmd_write_quadlets() {
     local uid="$1" payload="$2" root="${3:-$TENANTS_ROOT}"
+    validate_root "$root"
     validate_uid "$uid"
     local dir
     dir="$(tenant_path "$uid")/.config/containers/systemd"
@@ -138,6 +153,7 @@ PYEOF
 
 cmd_delete_quadlets() {
     local uid="$1" root="${2:-$TENANTS_ROOT}"
+    validate_root "$root"
     validate_uid "$uid"
     local dir
     dir="$(tenant_path "$uid")/.config/containers/systemd"
@@ -147,6 +163,7 @@ cmd_delete_quadlets() {
 
 cmd_write_secret() {
     local uid="$1" name="$2" value="$3" root="${4:-$TENANTS_ROOT}"
+    validate_root "$root"
     validate_uid "$uid"
     [[ "$name" =~ ^[A-Z_][A-Z0-9_]*$ ]] || err "nom de secret invalide: $name"
     local dir
@@ -160,6 +177,7 @@ cmd_write_secret() {
 
 cmd_start_pod() {
     local uid="$1" root="${2:-$TENANTS_ROOT}"
+    validate_root "$root"
     validate_uid "$uid"
     wait_user_bus "$uid"
     sysuser "$uid" enable --now cms-pod.service podman-auto-update.timer
@@ -167,12 +185,14 @@ cmd_start_pod() {
 
 cmd_stop_pod() {
     local uid="$1" root="${2:-$TENANTS_ROOT}"
+    validate_root "$root"
     validate_uid "$uid"
     sysuser "$uid" stop cms-pod.service 2>/dev/null || true
 }
 
 cmd_init_cms() {
     local uid="$1" cms="$2" slug="$3" domain="$4" admin_pw="$5" root="${6:-$TENANTS_ROOT}"
+    validate_root "$root"
     validate_uid "$uid"; validate_slug "$slug"
     local tpl="${CMS_TEMPLATES_DIR:-/opt/cms-platform/templates/cms}/${cms}"
     [[ -f "${tpl}/init.sh" ]] || err "init.sh introuvable pour ${cms}"
@@ -186,6 +206,7 @@ cmd_init_cms() {
 
 cmd_change_password() {
     local uid="$1" cms="$2" new_pw="$3" root="${4:-$TENANTS_ROOT}"
+    validate_root "$root"
     validate_uid "$uid"
     local tpl="${CMS_TEMPLATES_DIR:-/opt/cms-platform/templates/cms}/${cms}"
     [[ -f "${tpl}/change_password.sh" ]] || err "change_password.sh absent pour ${cms}"
@@ -198,6 +219,7 @@ cmd_change_password() {
 
 cmd_read_metrics() {
     local uid="$1" root="${2:-$TENANTS_ROOT}"
+    validate_root "$root"
     validate_uid "$uid"
     systemctl show "user-${uid}.slice" -p MemoryCurrent -p CPUUsageNSEC -p TasksCurrent \
         --value 2>/dev/null || true
@@ -208,6 +230,7 @@ cmd_read_metrics() {
 
 cmd_read_usage() {
     local uid="$1" root="${2:-$TENANTS_ROOT}"
+    validate_root "$root"
     validate_uid "$uid"
     local path
     path="$(tenant_path "$uid")"
@@ -220,6 +243,7 @@ cmd_read_usage() {
 
 cmd_read_logs() {
     local uid="$1" lines="$2" root="${3:-$TENANTS_ROOT}"
+    validate_root "$root"
     validate_uid "$uid"
     [[ "$lines" =~ ^[0-9]+$ ]] || err "lines non numérique"
     sudo -u "$(user_name "$uid")" env XDG_RUNTIME_DIR="/run/user/${uid}" \
