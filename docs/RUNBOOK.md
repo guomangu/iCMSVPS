@@ -129,3 +129,30 @@ sudo bash tests/integration/run-all.sh
 Couvre : provisioning E2E < 90 s, isolation fichiers, isolation réseau (T3
 critique), scaling à chaud sans changement de PID, quota disque Btrfs isolé,
 backup→restore, suspend/unsuspend (503/200), résilience Caddy au redémarrage.
+
+## 9. Worker asynchrone, jobs et reprise après redémarrage
+
+- Les opérations longues (provision, backup, restore, suppression) sont des
+  lignes `pending` dans la table `jobs` (payload embarqué), récupérées par
+  `cms-worker.service` (`python -m app.worker`, poll 2 s, claim atomique,
+  `MemoryMax=256M`). **Un redémarrage de l'API n'interrompt aucun job.**
+- Jobs orphelins (`running` depuis > `WORKER_STALE_AFTER_SECONDS`) : remis en
+  `pending` automatiquement au démarrage du worker.
+- Suivi : `GET /api/v1/jobs/{job_id}` ; arrêt gracieux du worker sur
+  SIGTERM/SIGINT (job en cours terminé avant sortie).
+
+## 10. Défense active & alerting frugal
+
+- **fail2ban** branché sur **nftables** (`banaction = nftables-multiport`) :
+  jails `sshd` et `cms-api` (rafales de 401 sur le Control Plane), bannissements
+  dans une table nft dédiée. Config : `FAIL2BAN_*` dans `.env`.
+- **Healthcheck périodique** : `cms-healthcheck.timer` exécute
+  `scripts/ops/healthcheck-node.sh --alert` toutes les 10 min (espace Btrfs,
+  unités systemd critiques dont `cms-worker`, fraîcheur du dernier snapshot
+  Restic < 26 h, etc.).
+- **Alerte webhook optionnelle** : renseigner `ALERT_WEBHOOK_URL` (ntfy, Gotify,
+  Discord, Slack). Anti-spam : un seul envoi par changement d'état (fichier
+  `/run/cms-healthcheck.state`). Si vide : journalisation `journald` seule
+  (`journalctl -t cms-healthcheck`), jamais d'échec.
+- `fail2ban-client status` / `fail2ban-client status sshd` pour voir les bans ;
+  `nft list table inet f2b-table` pour la table nftables de fail2ban.

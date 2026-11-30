@@ -1,0 +1,10 @@
+[Unit]
+Description=Healthcheck du nœud cms-platform (checks + alerte webhook optionnelle)
+After=cms-control-plane.service cms-worker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/cms-platform/control-plane.env
+ExecStart=/opt/cms-platform/scripts/ops/healthcheck-node.sh --alert
+NoNewPrivileges=true
+PrivateTmp=true

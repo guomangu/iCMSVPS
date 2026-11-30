@@ -116,3 +116,28 @@ externe. La table `inet cms_tenant_isolation` applique ces rejets pour
 | `billing` | provisionner/suspendre/supprimer (via FOSSBilling) | lire les logs CMS |
 | `ai_agent` | provisionner/scaler/auditer/sauvegarder/suspendre dans les plafonds `AI_MAX_*` | `DELETE /tenants/{id}` (403), dépasser les plafonds |
 | `client` | son propre tenant (`allowed_tenant_id`) uniquement | tout autre tenant (403) |
+
+## 9. Exécution asynchrone sans broker (worker)
+
+Pas de Redis/Celery : un petit processus `cms-worker.service`
+(`app/worker.py`, `MemoryMax=256M`, même venv que le Control Plane) scrute la
+table `jobs` (SQLite WAL) toutes les 2 s, réclame atomiquement le prochain job
+`pending` (UPDATE conditionnel + rowcount), exécute le handler
+(provision/backup/delete/restore) et journalise. Les jobs orphelins sont
+remis en `pending` après `WORKER_STALE_AFTER_SECONDS`. Arrêt gracieux
+SIGTERM/SIGINT. Conséquence : redémarrer `cms-control-plane.service` n'interrompt
+aucun provisionnement/backup en cours.
+
+## 10. Défense active et observabilité frugales
+
+- **fail2ban + nftables** (`bootstrap/steps/04b-fail2ban-nftables.sh`) :
+  `banaction = nftables-multiport`, jails `sshd` et `cms-api` (401 sur le
+  Control Plane via journald). Empreinte RAM très faible.
+- **Healthcheck** : `cms-healthcheck.timer` (10 min) ->
+  `scripts/ops/healthcheck-node.sh --alert` (SELinux, Btrfs/quotas, nftables,
+  Caddy/Control Plane/worker/MCP/Backrest/fail2ban/FOSSBilling/WireGuard,
+  espace disque < 10 %, snapshot Restic > 26 h) + alerte webhook optionnelle
+  `ALERT_WEBHOOK_URL` (anti-spam par état dans `/run`), journald sinon.
+- **Fournisseur DNS découplé** : `app/services/dns_providers/`
+  (`DnsProvider` Protocol, `infomaniak` par défaut, `noop` pour DNS manuel),
+  sélection via `DNS_PROVIDER`.
