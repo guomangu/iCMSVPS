@@ -1,0 +1,27 @@
+[Unit]
+Description=CMS Worker (jobs asynchrones, sans broker — table jobs SQLite)
+After=network-online.target cms-control-plane.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cms-cp
+Group=cms-cp
+EnvironmentFile=/etc/cms-platform/control-plane.env
+WorkingDirectory=/opt/cms-platform/control-plane
+ExecStart=/opt/cms-platform/.venv/bin/python -m app.worker
+Restart=on-failure
+RestartSec=5
+
+# Durcissement + empreinte RAM minimale (worker partage le venv du Control Plane)
+MemoryMax=256M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/cms-platform /var/log/cms-platform
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target

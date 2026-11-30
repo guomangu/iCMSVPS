@@ -108,9 +108,11 @@ enable_services() {
         /etc/systemd/system/cms-control-plane.service 644
     install_file_idempotent "${PROJECT_DIR}/bootstrap/systemd/cms-mcp-server.service" \
         /etc/systemd/system/cms-mcp-server.service 644
+    install_file_idempotent "${PROJECT_DIR}/bootstrap/systemd/cms-worker.service" \
+        /etc/systemd/system/cms-worker.service 644
     systemctl daemon-reload
-    systemctl enable --now cms-control-plane.service cms-mcp-server.service
-    log_success "Control Plane (127.0.0.1:8000) et MCP (127.0.0.1:8001) démarrés."
+    systemctl enable --now cms-control-plane.service cms-mcp-server.service cms-worker.service
+    log_success "Control Plane (127.0.0.1:8000), MCP (127.0.0.1:8001) et worker démarrés."
 }
 
 main() {

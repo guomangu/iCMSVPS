@@ -318,6 +318,22 @@ class TenantProvisioner:
         self.db.delete(tenant)
         self.db.commit()
 
+    async def suspend(self, tenant: Tenant, node) -> None:
+        """Suspension : route Caddy 503 (page suspended.html) + arrêt du pod."""
+        await self.caddy.suspend_tenant_route(tenant.slug, tenant.default_subdomain)
+        await self.executor.execute(node, "stop-pod", str(tenant.uid), self.settings.tenants_root)
+        tenant.status = "suspended"
+        self.db.commit()
+
+    async def unsuspend(self, tenant: Tenant, node) -> None:
+        """Réactivation : route Caddy active + redémarrage du pod."""
+        await self.caddy.unsuspend_tenant_route(
+            tenant.slug, tenant.default_subdomain, tenant.published_port
+        )
+        await self.executor.execute(node, "start-pod", str(tenant.uid), self.settings.tenants_root)
+        tenant.status = "active"
+        self.db.commit()
+
     async def deprovision(self, tenant: Tenant, node, final_backup: bool = True) -> None:
         """Suppression définitive (jamais exposée au scope ai_agent)."""
         await self.caddy.remove_tenant_route(tenant.slug)

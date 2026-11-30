@@ -1,10 +1,10 @@
 """Routeur /tenants : CRUD, suspend/unsuspend, resources, admin-password,
 logs, metrics, backups. Inclut les endpoints ajoutés par l'audit (password, logs)."""
 
+import json
 import secrets
-from contextlib import suppress
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -21,7 +21,6 @@ from app.locking import locks
 from app.models import ApiKey, Job, Node, Tenant
 from app.schemas import PasswordChange, SuspendRequest, TenantCreate, TenantScale
 from app.services.backup_manager import BackupManager
-from app.services.caddy_client import CaddyClient
 from app.services.cms_templates import has_capability, load_manifest
 from app.services.resource_scaler import ResourceScaler
 from app.services.tenant_provisioner import TenantProvisioner
@@ -42,7 +41,6 @@ def _node(db: Session, node_id: int | None) -> Node:
 @router.post("", status_code=status.HTTP_201_CREATED)
 async def create_tenant(
     spec: TenantCreate,
-    background: BackgroundTasks,
     async_: bool = Query(False, alias="async"),
     db: Session = Depends(get_db),
     key: ApiKey = Depends(require_permission("tenants:create")),
@@ -54,23 +52,20 @@ async def create_tenant(
         if db.get(Tenant, spec.slug) is not None:
             raise HTTPException(status.HTTP_409_CONFLICT, "slug déjà existant")
         # tenant_id=None : le tenant n'existe pas encore (FK), le provisioner
-        # le renseigne après l'allocation.
+        # le renseigne après l'allocation. Le payload est embarqué dans le job
+        # pour que le worker (cms-worker.service) puisse le rejouer.
         job = Job(
             id=secrets.token_hex(16),
             job_type="provision",
             tenant_id=None,
             status="pending",
             progress_step="queued",
+            payload_json=json.dumps({"spec": spec.model_dump(), "node_id": node.id}),
         )
         db.add(job)
         db.commit()
         if async_:
-
-            async def _run() -> None:
-                with suppress(Exception):
-                    await provisioner.provision(spec, node, job)
-
-            background.add_task(_run)
+            # Mode asynchrone : le worker réclame le job (202 Accepted).
             return {"job_id": job.id, "status": "accepted"}
         tenant = await provisioner.provision(spec, node, job)
         audit(
@@ -201,13 +196,7 @@ async def suspend_tenant(
     enforce_tenant_ownership(key, tenant_id)
     t = get_tenant_or_404(db, tenant_id)
     async with locks.tenant_lock(tenant_id):
-        caddy = CaddyClient()
-        await caddy.suspend_tenant_route(t.slug, t.default_subdomain)
-        await TenantProvisioner(db, caddy=caddy).executor.execute(
-            db.get(Node, t.node_id), "stop-pod", str(t.uid), get_settings().tenants_root
-        )
-        t.status = "suspended"
-        db.commit()
+        await TenantProvisioner(db).suspend(t, db.get(Node, t.node_id))
     audit(db, f"api:{key.name}", "tenant.suspend", tenant_id, {"reason": body.reason})
     return {"slug": tenant_id, "status": "suspended"}
 
@@ -221,13 +210,7 @@ async def unsuspend_tenant(
     enforce_tenant_ownership(key, tenant_id)
     t = get_tenant_or_404(db, tenant_id)
     async with locks.tenant_lock(tenant_id):
-        caddy = CaddyClient()
-        await caddy.unsuspend_tenant_route(t.slug, t.default_subdomain, t.published_port)
-        await TenantProvisioner(db, caddy=caddy).executor.execute(
-            db.get(Node, t.node_id), "start-pod", str(t.uid), get_settings().tenants_root
-        )
-        t.status = "active"
-        db.commit()
+        await TenantProvisioner(db).unsuspend(t, db.get(Node, t.node_id))
     audit(db, f"api:{key.name}", "tenant.unsuspend", tenant_id, {})
     return {"slug": tenant_id, "status": "active"}
 
@@ -302,7 +285,6 @@ async def tenant_metrics(
 @router.post("/{tenant_id}/backups", status_code=status.HTTP_202_ACCEPTED)
 async def tenant_backup(
     tenant_id: str,
-    background: BackgroundTasks,
     async_: bool = Query(True, alias="async"),
     db: Session = Depends(get_db),
     key: ApiKey = Depends(require_permission("tenants:backups")),
@@ -312,12 +294,7 @@ async def tenant_backup(
     mgr = BackupManager(db)
     job = mgr._job("backup", t, f"api:{key.name}")
     if async_:
-
-        async def _run() -> None:
-            with suppress(Exception):
-                await mgr.trigger_backup(t, db.get(Node, t.node_id), f"api:{key.name}", job)
-
-        background.add_task(_run)
+        # Job pending : récupéré par cms-worker.service (202 Accepted).
         return {"job_id": job.id, "status": "accepted"}
     record = await mgr.trigger_backup(t, db.get(Node, t.node_id), f"api:{key.name}", job)
     return {"backup_id": record.id, "snapshot_id": record.snapshot_id, "status": record.status}
