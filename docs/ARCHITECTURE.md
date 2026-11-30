@@ -104,7 +104,7 @@ externe. La table `inet cms_tenant_isolation` applique ces rejets pour
 ## 7. Modèle de données (Control Plane)
 
 `Node`, `Tenant`, `Domain`, `ApiKey` (hash SHA-256, `scope`,
-`allowed_tenant_id`), `Job`, `BackupRecord`, `AuditLog` (redaction automatique
+`allowed_tenant_id`), `Job`, `BackupRecord`, `AuditLog` — `Job` embarque `payload_json` + `locked_at` (worker) (redaction automatique
 `password|secret|token|key`). SQLite en mode WAL (`journal_mode=WAL`,
 `foreign_keys=ON`), compatible PostgreSQL.
 
