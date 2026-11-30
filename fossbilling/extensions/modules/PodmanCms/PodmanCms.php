@@ -13,7 +13,7 @@ class PodmanCms extends Module
         return new PodmanCms_ClientApi($client);
     }
 
-    public function toApi($ Di $di, Client $client, ?int $id): array
+    public function toApi(Di $di, Client $client, ?int $id): array
     {
         $account = $this->getAccount($di, $client, $id);
         return [
