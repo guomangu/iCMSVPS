@@ -1,0 +1,26 @@
+[Unit]
+Description=Drupal 11 tenant {{ slug }}
+After=cms-db.service
+Wants=cms-db.service
+
+[Container]
+ContainerName=cms-app
+Pod=cms.pod
+Image={{ app_image }}
+AutoUpdate=registry
+NoNewPrivileges=true
+DropCapability=ALL
+Environment=DRUPAL_DB_HOST=127.0.0.1
+Environment=DRUPAL_DB_PORT=5432
+Environment=DRUPAL_DB_NAME=drupal
+Environment=DRUPAL_DB_USER=drupal_{{ slug | replace('-', '_') }}
+EnvironmentFile=%h/secrets/DB_PASSWORD.env
+Environment=DRUPAL_DB_PASSWORD_FILE=/run/secrets/db_password
+Secret=db_password,target=/run/secrets/db_password,mode=0400
+Volume=%h/data/html:/opt/drupal/web:Z
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=cms-pod.service

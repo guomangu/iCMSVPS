@@ -1,0 +1,8 @@
+{
+  "name": "Ghost",
+  "app_internal_port": 2368,
+  "db": "mysql",
+  "db_image": "mysql:8.4",
+  "app_image": "ghost:5-alpine",
+  "min_resources": {"cpu_quota_percent": 50, "memory_max_mb": 512, "disk_quota_gb": 5}
+}

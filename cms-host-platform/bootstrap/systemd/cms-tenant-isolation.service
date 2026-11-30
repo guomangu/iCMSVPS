@@ -1,0 +1,13 @@
+[Unit]
+Description=Isolation réseau des tenants (table nftables cms_tenant_isolation)
+After=firewalld.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/cms-platform/tenant-isolation.nft
+ExecReload=/usr/sbin/nft -f /etc/cms-platform/tenant-isolation.nft
+
+[Install]
+WantedBy=multi-user.target

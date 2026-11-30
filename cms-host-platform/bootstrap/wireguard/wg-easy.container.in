@@ -1,0 +1,30 @@
+# ==============================================================================
+# wg-easy (repris d'iVPS) - Quadlet ROOTFUL : wg0 doit être créé dans le
+# namespace réseau de l'hôte pour que le tunnel soit joignable par Caddy
+# (accès admin Cockpit/Backrest/MCP via VPN uniquement).
+# Rendu par bootstrap/steps/06-wireguard-admin.sh vers
+#   /etc/containers/systemd/cms-wireguard.container
+# ==============================================================================
+
+[Unit]
+Description=CMS Host Platform - WireGuard admin (wg-easy), Podman rootful, host network
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+ContainerName=cms-wireguard
+Image=@WG_IMAGE@
+AutoUpdate=registry
+EnvironmentFile=@WG_ENV_FILE@
+Volume=@WG_DATA_DIR@:/etc/wireguard:Z
+Network=host
+AddCapability=NET_ADMIN
+AddCapability=SYS_MODULE
+AddCapability=NET_RAW
+
+[Service]
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

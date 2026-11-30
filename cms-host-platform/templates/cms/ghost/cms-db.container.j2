@@ -1,0 +1,26 @@
+[Unit]
+Description=MySQL 8 tenant {{ slug }} (Ghost requiert MySQL 8)
+
+[Container]
+ContainerName=cms-db
+Pod=cms.pod
+Image={{ db_image }}
+AutoUpdate=registry
+NoNewPrivileges=true
+DropCapability=ALL
+Environment=MYSQL_DATABASE=ghost
+Environment=MYSQL_USER=ghost_{{ slug | replace('-', '_') }}
+EnvironmentFile=%h/secrets/DB_PASSWORD.env
+Environment=MYSQL_PASSWORD_FILE=/run/secrets/db_password
+Secret=db_password,target=/run/secrets/db_password,mode=0400
+Volume=%h/data/db:/var/lib/mysql:Z
+HealthCmd=mysqladmin ping -h 127.0.0.1 --silent
+HealthInterval=10s
+HealthTimeout=5s
+HealthRetries=12
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=cms-pod.service

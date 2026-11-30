@@ -1,0 +1,25 @@
+[Unit]
+Description=WordPress tenant {{ slug }}
+After=cms-db.service
+Wants=cms-db.service
+
+[Container]
+ContainerName=cms-app
+Pod=cms.pod
+Image={{ app_image }}
+AutoUpdate=registry
+NoNewPrivileges=true
+DropCapability=ALL
+Environment=WORDPRESS_DB_HOST=127.0.0.1:3306
+Environment=WORDPRESS_DB_NAME=wordpress
+Environment=WORDPRESS_DB_USER=wp_{{ slug | replace('-', '_') }}
+EnvironmentFile=%h/secrets/DB_PASSWORD.env
+Environment=WORDPRESS_DB_PASSWORD_FILE=/run/secrets/db_password
+Secret=db_password,target=/run/secrets/db_password,mode=0400
+Volume=%h/data/html:/var/www/html:Z
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=cms-pod.service

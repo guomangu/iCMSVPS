@@ -1,0 +1,24 @@
+[Unit]
+Description=FOSSBilling - application (derrière Caddy : billing.<ROOT_DOMAIN>)
+After=fossbilling-db.service
+Wants=fossbilling-db.service
+
+[Container]
+ContainerName=fossbilling-app
+Image=docker.io/fossbilling/fossbilling:latest
+AutoUpdate=registry
+NoNewPrivileges=true
+DropCapability=ALL
+Network=fossbilling-net
+PublishPort=127.0.0.1:8080:80
+Environment=DB_HOST=fossbilling-db
+Environment=DB_NAME=fossbilling
+Environment=DB_USER=fossbilling
+EnvironmentFile=%h/fossbilling/db.env
+Volume=%h/www:/var/www/html:Z
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

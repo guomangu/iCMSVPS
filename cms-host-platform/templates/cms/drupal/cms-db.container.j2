@@ -1,0 +1,26 @@
+[Unit]
+Description=PostgreSQL 16 tenant {{ slug }}
+
+[Container]
+ContainerName=cms-db
+Pod=cms.pod
+Image={{ db_image }}
+AutoUpdate=registry
+NoNewPrivileges=true
+DropCapability=ALL
+Environment=POSTGRES_DB=drupal
+Environment=POSTGRES_USER=drupal_{{ slug | replace('-', '_') }}
+EnvironmentFile=%h/secrets/DB_PASSWORD.env
+Environment=POSTGRES_PASSWORD_FILE=/run/secrets/db_password
+Secret=db_password,target=/run/secrets/db_password,mode=0400
+Volume=%h/data/db:/var/lib/postgresql/data:Z
+HealthCmd=pg_isready -h 127.0.0.1 -U postgres
+HealthInterval=10s
+HealthTimeout=5s
+HealthRetries=12
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=cms-pod.service

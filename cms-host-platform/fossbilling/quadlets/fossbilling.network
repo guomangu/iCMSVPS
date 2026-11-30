@@ -1,0 +1,8 @@
+[Unit]
+Description=Réseau FOSSBilling
+
+[Network]
+NetworkName=fossbilling-net
+
+[Install]
+WantedBy=fossbilling-app.service

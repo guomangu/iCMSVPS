@@ -1,0 +1,30 @@
+[Unit]
+Description=PrestaShop 8 tenant {{ slug }}
+After=cms-db.service
+Wants=cms-db.service
+
+[Container]
+ContainerName=cms-app
+Pod=cms.pod
+Image={{ app_image }}
+AutoUpdate=registry
+NoNewPrivileges=true
+DropCapability=ALL
+Environment=PS_INSTALL_AUTO=1
+Environment=DB_SERVER=127.0.0.1
+Environment=DB_NAME=prestashop
+Environment=DB_USER=ps_{{ slug | replace('-', '_') }}
+EnvironmentFile=%h/secrets/DB_PASSWORD.env
+Environment=DB_PASSWD_FILE=/run/secrets/db_password
+Secret=db_password,target=/run/secrets/db_password,mode=0400
+Environment=PS_ENABLE_SSL=1
+Environment=PS_LANGUAGE=fr
+Environment=PS_COUNTRY=FR
+Environment=PS_ADMIN_MAIL=admin@{{ root_domain }}
+Volume=%h/data/html:/var/www/html:Z
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=cms-pod.service

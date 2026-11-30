@@ -1,0 +1,8 @@
+[Unit]
+Description=Réseau dédié tenant {{ slug }} ({{ uid }})
+
+[Network]
+NetworkName=cms-net-{{ uid }}
+
+[Install]
+WantedBy=cms-pod.service

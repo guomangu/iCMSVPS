@@ -1,0 +1,8 @@
+{
+  "name": "PrestaShop",
+  "app_internal_port": 80,
+  "db": "mariadb",
+  "db_image": "mariadb:11.4",
+  "app_image": "prestashop/prestashop:8",
+  "min_resources": {"cpu_quota_percent": 100, "memory_max_mb": 1024, "disk_quota_gb": 10}
+}

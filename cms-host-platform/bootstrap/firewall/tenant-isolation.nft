@@ -1,0 +1,32 @@
+# ==============================================================================
+# tenant-isolation.nft - Table DÉDIÉE (aucun `flush ruleset` : firewalld intact)
+# Chargée après firewalld via cms-tenant-isolation.service.
+# Placeholders rendus par bootstrap/steps/04-firewall-nftables.sh :
+#   @HOST_PUBLIC_IP@        IP publique du nœud
+#   @SMTP_SUBMISSION_RULE@  règle 465/587 ou commentaire
+# ==============================================================================
+
+table inet cms_tenant_isolation {
+    chain output {
+        type filter hook output priority 0; policy accept;
+
+        # Anti-spam : le port 25 est TOUJOURS bloqué pour les tenants.
+        meta skuid >= 10000 tcp dport 25 drop
+
+        # Soumission SMTP authentifiée (Brevo, Infomaniak Mail...) :
+        # bloquée uniquement si BLOCK_SMTP_SUBMISSION=true.
+        @SMTP_SUBMISSION_RULE@
+
+        # Anti-SSRF : métadonnées cloud OpenStack/Infomaniak.
+        meta skuid >= 10000 ip daddr 169.254.169.254 drop
+
+        # Surfaces d'admin : jamais accessibles depuis un tenant,
+        # ni via loopback ni via l'IP publique de l'hôte.
+        meta skuid >= 10000 oifname "lo" tcp dport { 2019, 8000, 8001, 9090, 9898 } drop
+        meta skuid >= 10000 ip daddr @HOST_PUBLIC_IP@ tcp dport { 2019, 8000, 8001, 9090, 9898 } drop
+
+        # Ports publiés des autres tenants (20000-29999).
+        meta skuid >= 10000 oifname "lo" tcp dport { 20000-29999 } drop
+        meta skuid >= 10000 ip daddr @HOST_PUBLIC_IP@ tcp dport { 20000-29999 } drop
+    }
+}

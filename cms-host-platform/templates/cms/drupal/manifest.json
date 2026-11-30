@@ -1,0 +1,8 @@
+{
+  "name": "Drupal",
+  "app_internal_port": 80,
+  "db": "postgresql",
+  "db_image": "postgres:16-alpine",
+  "app_image": "drupal:11-apache",
+  "min_resources": {"cpu_quota_percent": 50, "memory_max_mb": 768, "disk_quota_gb": 5}
+}

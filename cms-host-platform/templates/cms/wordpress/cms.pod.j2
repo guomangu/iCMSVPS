@@ -1,0 +1,12 @@
+[Unit]
+Description=Pod CMS tenant {{ slug }} (uid {{ uid }})
+Wants=cms.network.service
+After=cms.network.service
+
+[Pod]
+PodName=cms-pod
+Network=cms-net-{{ uid }}
+PublishPort=127.0.0.1:{{ port }}:{{ app_internal_port }}
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,6 @@
+[Unit]
+Description=FOSSBilling - cron (toutes les 5 min)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/podman exec fossbilling-app php /var/www/html/cron.php

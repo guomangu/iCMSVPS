@@ -1,0 +1,15 @@
+# ==============================================================================
+# cockpit.conf.tmpl - Cockpit restreint au VPN WireGuard (wg0) et aux
+# ADMIN_ALLOWED_IPS. Ne jamais exposer 9090 sur Internet.
+# ==============================================================================
+[Socket]
+ListenStream=9090
+
+[WebService]
+# Origins refusés hors domaine racine (si proxy Caddy devant Cockpit)
+Origins = https://cockpit.{env.ROOT_DOMAIN}
+AllowUnencrypted=false
+
+[SSO]
+# Pas d'ACL par IP ici : le filtrage 9090 se fait dans firewalld (rich rules
+# ADMIN_ALLOWED_IPS) et via l'interface WireGuard wg0.

@@ -1,0 +1,92 @@
+{
+  "admin": {
+    "listen": "127.0.0.1:2019"
+  },
+  "apps": {
+    "tls": {
+      "automation": {
+        "policies": [
+          {
+            "subjects": ["*.{env.ROOT_DOMAIN}", "{env.ROOT_DOMAIN}"],
+            "issuers": [
+              {
+                "module": "acme",
+                "challenges": {
+                  "dns": {
+                    "provider": "infomaniak",
+                    "api_token": "{env.INFOMANIAK_API_TOKEN}"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "issuers": [
+              {
+                "module": "acme",
+                "challenges": {
+                  "http01": {}
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "http": {
+      "servers": {
+        "srv0": {
+          "listen": [":443", ":80"],
+          "automatic_https": {
+            "skip": ["billing.{env.ROOT_DOMAIN}", "api.{env.ROOT_DOMAIN}"]
+          },
+          "routes": [
+            {
+              "match": [{"host": ["billing.{env.ROOT_DOMAIN}"]}],
+              "handle": [
+                {
+                  "handler": "reverse_proxy",
+                  "upstreams": [{"dial": "127.0.0.1:8080"}]
+                }
+              ]
+            },
+            {
+              "match": [{"host": ["api.{env.ROOT_DOMAIN}"]}],
+              "handle": [
+                {
+                  "handler": "reverse_proxy",
+                  "upstreams": [{"dial": "127.0.0.1:8000"}],
+                  "headers": {
+                    "request": {
+                      "set": {
+                        "X-Real-IP": ["{http.request.remote.host}"]
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "handle": [
+                {
+                  "handler": "subroute",
+                  "@id": "cms_tenants_routes",
+                  "routes": []
+                }
+              ]
+            },
+            {
+              "handle": [
+                {
+                  "handler": "static_response",
+                  "status_code": 404,
+                  "body": "Not found"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,25 @@
+[Unit]
+Description=FOSSBilling - MariaDB
+
+[Container]
+ContainerName=fossbilling-db
+Image=docker.io/library/mariadb:11.4
+AutoUpdate=registry
+NoNewPrivileges=true
+DropCapability=ALL
+Network=fossbilling-net
+Environment=MARIADB_DATABASE=fossbilling
+Environment=MARIADB_USER=fossbilling
+Environment=MARIADB_RANDOM_ROOT_PASSWORD=1
+EnvironmentFile=%h/fossbilling/db.env
+Volume=%h/db:/var/lib/mysql:Z
+HealthCmd=mariadb-admin ping -h 127.0.0.1 --silent
+HealthInterval=10s
+HealthTimeout=5s
+HealthRetries=12
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=fossbilling-app.service
