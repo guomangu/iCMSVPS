@@ -53,10 +53,12 @@ async def create_tenant(
     async with locks.tenant_lock(spec.slug):
         if db.get(Tenant, spec.slug) is not None:
             raise HTTPException(status.HTTP_409_CONFLICT, "slug déjà existant")
+        # tenant_id=None : le tenant n'existe pas encore (FK), le provisioner
+        # le renseigne après l'allocation.
         job = Job(
             id=secrets.token_hex(16),
             job_type="provision",
-            tenant_id=spec.slug,
+            tenant_id=None,
             status="pending",
             progress_step="queued",
         )

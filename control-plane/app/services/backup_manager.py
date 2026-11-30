@@ -82,6 +82,6 @@ class BackupManager:
         return (
             self.db.query(BackupRecord)
             .filter(BackupRecord.tenant_id == tenant.slug)
-            .order_by(BackupRecord.created_at.desc())
+            .order_by(BackupRecord.created_at.desc(), BackupRecord.id.desc())
             .all()
         )

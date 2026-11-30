@@ -125,6 +125,8 @@ class TenantProvisioner:
 
             self._progress(job, "allocate")
             tenant = self._allocate(slug, node.id, spec)
+            job.tenant_id = slug  # renseigné après création du tenant (FK)
+            self.db.commit()
             done.append("allocate")
 
             self._progress(job, "system_user")
