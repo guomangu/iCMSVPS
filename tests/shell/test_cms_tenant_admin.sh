@@ -70,6 +70,12 @@ expect_reject "cgroups non numériques" set-cgroups 10001 "100;id" 1024 100 512
 expect_reject "nom de secret invalide" write-secret 10001 "bad name" "x"
 expect_reject "read-logs lignes invalides" read-logs 10001 "50;id"
 
+# --- Rejets : CMS hors whitelist / domaine / mot de passe ----------------------
+expect_reject "init-cms type CMS injecté"  init-cms 10001 "wordpress;id" shop example.com pw12345678
+expect_reject "init-cms domaine invalide"  init-cms 10001 wordpress shop "exa mple.com" pw12345678
+expect_reject "change-password CMS invalide" change-password 10001 joomla 'S3cure!Passw0rd'
+expect_reject "change-password trop court"  change-password 10001 wordpress short
+
 # --- Sous-commande inconnue ---------------------------------------------------
 expect_reject "sous-commande inconnue" rm-rf-all
 

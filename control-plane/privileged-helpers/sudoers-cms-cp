@@ -1,23 +1,27 @@
 # ==============================================================================
-# /etc/sudoers.d/cms-cp - Règles STRICTES pour l'utilisateur cms-cp :
-# seul le helper audité est autorisé, sous-commandes énumérées, aucun argument
-# libre non validé (le helper revalide chaque paramètre : UID >= 10000, chemins
-# confinés dans /srv/tenants/tenant_<uid>).
+# /etc/sudoers.d/cms-cp - Règles STRICTES pour l'utilisateur cms-cp.
+# Un seul binaire autorisé (chemin absolu immuable), sous-commandes énumérées
+# via Cmnd_Alias, aucun wildcard de chemin. Chaque argument est revalidé par le
+# helper lui-même (regex UID/slug/CMS, realpath confinés sous /srv/tenants).
+# Permissions : 0440 root:root (voir bootstrap/steps/08-control-plane-mcp.sh).
 # ==============================================================================
-Defaults:cms-cp !lecture_mail
-cms-cp ALL=(root) NOPASSWD: /usr/local/libexec/cms-platform/cms-tenant-admin.sh create-user *
-cms-cp ALL=(root) NOPASSWD: /usr/local/libexec/cms-platform/cms-tenant-admin.sh delete-user *
-cms-cp ALL=(root) NOPASSWD: /usr/local/libexec/cms-platform/cms-tenant-admin.sh create-subvolume *
-cms-cp ALL=(root) NOPASSWD: /usr/local/libexec/cms-platform/cms-tenant-admin.sh delete-subvolume *
-cms-cp ALL=(root) NOPASSWD: /usr/local/libexec/cms-platform/cms-tenant-admin.sh set-btrfs-quota *
-cms-cp ALL=(root) NOPASSWD: /usr/local/libexec/cms-platform/cms-tenant-admin.sh set-cgroups *
-cms-cp ALL=(root) NOPASSWD: /usr/local/libexec/cms-platform/cms-tenant-admin.sh write-quadlets *
-cms-cp ALL=(root) NOPASSWD: /usr/local/libexec/cms-platform/cms-tenant-admin.sh delete-quadlets *
-cms-cp ALL=(root) NOPASSWD: /usr/local/libexec/cms-platform/cms-tenant-admin.sh write-secret *
-cms-cp ALL=(root) NOPASSWD: /usr/local/libexec/cms-platform/cms-tenant-admin.sh start-pod *
-cms-cp ALL=(root) NOPASSWD: /usr/local/libexec/cms-platform/cms-tenant-admin.sh stop-pod *
-cms-cp ALL=(root) NOPASSWD: /usr/local/libexec/cms-platform/cms-tenant-admin.sh init-cms *
-cms-cp ALL=(root) NOPASSWD: /usr/local/libexec/cms-platform/cms-tenant-admin.sh change-password *
-cms-cp ALL=(root) NOPASSWD: /usr/local/libexec/cms-platform/cms-tenant-admin.sh read-metrics *
-cms-cp ALL=(root) NOPASSWD: /usr/local/libexec/cms-platform/cms-tenant-admin.sh read-usage *
-cms-cp ALL=(root) NOPASSWD: /usr/local/libexec/cms-platform/cms-tenant-admin.sh read-logs *
+Defaults:cms-cp !lecture_mail, env_reset
+
+Cmnd_Alias CMS_TENANT_ADMIN = /usr/local/libexec/cms-platform/cms-tenant-admin.sh
+
+cms-cp ALL=(root) NOPASSWD: CMS_TENANT_ADMIN create-user *
+cms-cp ALL=(root) NOPASSWD: CMS_TENANT_ADMIN delete-user *
+cms-cp ALL=(root) NOPASSWD: CMS_TENANT_ADMIN create-subvolume *
+cms-cp ALL=(root) NOPASSWD: CMS_TENANT_ADMIN delete-subvolume *
+cms-cp ALL=(root) NOPASSWD: CMS_TENANT_ADMIN set-btrfs-quota *
+cms-cp ALL=(root) NOPASSWD: CMS_TENANT_ADMIN set-cgroups *
+cms-cp ALL=(root) NOPASSWD: CMS_TENANT_ADMIN write-quadlets *
+cms-cp ALL=(root) NOPASSWD: CMS_TENANT_ADMIN delete-quadlets *
+cms-cp ALL=(root) NOPASSWD: CMS_TENANT_ADMIN write-secret *
+cms-cp ALL=(root) NOPASSWD: CMS_TENANT_ADMIN start-pod *
+cms-cp ALL=(root) NOPASSWD: CMS_TENANT_ADMIN stop-pod *
+cms-cp ALL=(root) NOPASSWD: CMS_TENANT_ADMIN init-cms *
+cms-cp ALL=(root) NOPASSWD: CMS_TENANT_ADMIN change-password *
+cms-cp ALL=(root) NOPASSWD: CMS_TENANT_ADMIN read-metrics *
+cms-cp ALL=(root) NOPASSWD: CMS_TENANT_ADMIN read-usage *
+cms-cp ALL=(root) NOPASSWD: CMS_TENANT_ADMIN read-logs *

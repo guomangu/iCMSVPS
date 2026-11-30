@@ -5,8 +5,15 @@
 # paramètres : UID >= 10000, chemins confinés dans /srv/tenants/tenant_<uid>.
 # ==============================================================================
 set -euo pipefail
+umask 077
 
 TENANT_UID_BASE="${TENANT_UID_BASE:-10000}"
+readonly CMS_WHITELIST='^(wordpress|ghost|drupal|prestashop)$'
+
+validate_cms() {
+    local cms="$1"
+    [[ "$cms" =~ $CMS_WHITELIST ]] || err "type de CMS non autorisé: $cms"
+}
 TENANTS_ROOT="${TENANTS_ROOT:-/srv/tenants}"
 
 err() { echo "[cms-tenant-admin] ERREUR: $*" >&2; exit 1; }
@@ -193,7 +200,8 @@ cmd_stop_pod() {
 cmd_init_cms() {
     local uid="$1" cms="$2" slug="$3" domain="$4" admin_pw="$5" root="${6:-$TENANTS_ROOT}"
     validate_root "$root"
-    validate_uid "$uid"; validate_slug "$slug"
+    validate_uid "$uid"; validate_slug "$slug"; validate_cms "$cms"
+    [[ "$domain" =~ ^[a-z0-9.-]+$ ]] || err "domaine invalide: $domain"
     local tpl="${CMS_TEMPLATES_DIR:-/opt/cms-platform/templates/cms}/${cms}"
     [[ -f "${tpl}/init.sh" ]] || err "init.sh introuvable pour ${cms}"
     sudo -u "$(user_name "$uid")" env \
@@ -207,7 +215,8 @@ cmd_init_cms() {
 cmd_change_password() {
     local uid="$1" cms="$2" new_pw="$3" root="${4:-$TENANTS_ROOT}"
     validate_root "$root"
-    validate_uid "$uid"
+    validate_uid "$uid"; validate_cms "$cms"
+    [[ "$new_pw" =~ ^[!-~]{12,128}$ ]] || err "mot de passe invalide (12-128 cars imprimables, sans contrôle)"
     local tpl="${CMS_TEMPLATES_DIR:-/opt/cms-platform/templates/cms}/${cms}"
     [[ -f "${tpl}/change_password.sh" ]] || err "change_password.sh absent pour ${cms}"
     sudo -u "$(user_name "$uid")" env \
