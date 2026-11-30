@@ -1,14 +1,29 @@
-# ==============================================================================
-# .gitignore - IVPS Stack
-# ==============================================================================
-
-# Données persistantes et dynamiques des conteneurs
-data/
-
-# Secrets locaux et environnement
+# Environnement & secrets
 .env
+*.env
+!*.env.example
+*.key
+restic.key
+caddy.env
 
-# Fichiers temporaires et traces d'exécution
+# Données & logs locaux
+/data/
+/var/
+/logs/
 *.log
+
+# Python
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+
+# Divers
+.DS_Store
+*.bak
 *.tmp
-cookies.txt

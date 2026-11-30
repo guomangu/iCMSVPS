@@ -1,0 +1,26 @@
+[Unit]
+Description=CMS Control Plane (FastAPI, utilisateur dédié cms-cp)
+After=network-online.target cms-tenant-isolation.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cms-cp
+Group=cms-cp
+EnvironmentFile=/etc/cms-platform/control-plane.env
+WorkingDirectory=/opt/cms-platform/control-plane
+ExecStart=/opt/cms-platform/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+Restart=always
+RestartSec=5
+
+# Durcissement
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/cms-platform /var/log/cms-platform
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,24 @@
+[Unit]
+Description=CMS MCP Server (pilotage IA, 127.0.0.1:8001 uniquement)
+After=network-online.target cms-control-plane.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cms-cp
+Group=cms-cp
+EnvironmentFile=/etc/cms-platform/mcp-server.env
+WorkingDirectory=/opt/cms-platform/mcp-server
+ExecStart=/opt/cms-platform/.venv/bin/python server.py --transport http --host 127.0.0.1 --port 8001
+Restart=always
+RestartSec=5
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target
