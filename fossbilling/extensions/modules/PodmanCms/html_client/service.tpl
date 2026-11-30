@@ -5,6 +5,12 @@
   <h2>{{ service.slug | default(service.tenant) }} ({{ service.cms_type | default('') }})</h2>
   <p>URL : <a href="https://{{ service.default_subdomain }}" target="_blank" rel="noopener">https://{{ service.default_subdomain }}</a></p>
   <p>Identifiant admin : {{ service.admin_username | default('admin') }} (mot de passe fourni à la commande)</p>
+  {% if 'change_password' in service.capabilities | default([]) %}
+  <form method="post" action="{{ 'podman_cms/change_password' | alink }}">
+    <input type="password" name="new_password" placeholder="Nouveau mot de passe admin" required minlength="12">
+    <button type="submit">Changer le mot de passe admin</button>
+  </form>
+  {% endif %}
 
   <h3>Consommation</h3>
   <ul>

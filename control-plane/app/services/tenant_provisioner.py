@@ -9,9 +9,7 @@ En cas d'échec à l'étape k : rollback k-1 -> 1 et statut `error`."""
 import json
 import os
 import secrets
-from pathlib import Path
 
-import jinja2
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -19,6 +17,7 @@ from app.config import get_settings
 from app.models import AuditLog, Domain, Job, Tenant, redact_sensitive, utcnow
 from app.schemas import TenantCreate
 from app.services.caddy_client import CaddyClient
+from app.services.cms_templates import load_manifest, render_quadlets
 from app.services.node_executor import NodeExecutor
 
 STEPS = [
@@ -50,12 +49,6 @@ class TenantProvisioner:
         self.executor = executor or NodeExecutor()
         self.caddy = caddy or CaddyClient()
         self.settings = get_settings()
-        self.jinja = jinja2.Environment(
-            loader=jinja2.FileSystemLoader(self.settings.templates_dir),
-            keep_trailing_newline=True,
-            trim_blocks=True,
-            lstrip_blocks=True,
-        )
 
     def _job(self, job_type: str, tenant_slug: str | None) -> Job:
         job = Job(
@@ -106,9 +99,7 @@ class TenantProvisioner:
     def render_quadlets(
         self, tenant: Tenant, db_password: str, admin_password: str
     ) -> dict[str, str]:
-        manifest = json.loads(
-            (Path(self.settings.templates_dir) / tenant.cms_type / "manifest.json").read_text()
-        )
+        manifest = load_manifest(tenant.cms_type)
         ctx = {
             "tenant": tenant,
             "uid": tenant.uid,
@@ -119,13 +110,7 @@ class TenantProvisioner:
             "admin_password": admin_password,
             **manifest,
         }
-        rendered: dict[str, str] = {}
-        tpl_dir = Path(self.settings.templates_dir) / tenant.cms_type
-        for tpl in sorted(tpl_dir.glob("*.j2")):
-            rendered[tpl.name.removesuffix(".j2")] = self.jinja.get_template(
-                f"{tenant.cms_type}/{tpl.name}"
-            ).render(**ctx)
-        return rendered
+        return render_quadlets(tenant.cms_type, ctx)
 
     async def provision(self, spec: TenantCreate, node, job: Job | None = None) -> Tenant:
         slug = spec.slug

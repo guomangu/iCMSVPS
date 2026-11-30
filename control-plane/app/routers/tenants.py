@@ -22,6 +22,7 @@ from app.models import ApiKey, Job, Node, Tenant
 from app.schemas import PasswordChange, SuspendRequest, TenantCreate, TenantScale
 from app.services.backup_manager import BackupManager
 from app.services.caddy_client import CaddyClient
+from app.services.cms_templates import has_capability, load_manifest
 from app.services.resource_scaler import ResourceScaler
 from app.services.tenant_provisioner import TenantProvisioner
 
@@ -130,6 +131,7 @@ async def get_tenant(
         "disk_quota_gb": t.disk_quota_gb,
         "io_weight": t.io_weight,
         "tasks_max": t.tasks_max,
+        "capabilities": load_manifest(t.cms_type).get("capabilities", []),
     }
 
 
@@ -237,6 +239,14 @@ async def change_admin_password(
 ) -> dict:
     enforce_tenant_ownership(key, tenant_id)
     t = get_tenant_or_404(db, tenant_id)
+    if not has_capability(t.cms_type, "change_password"):
+        raise HTTPException(
+            status_code=status.HTTP_501_NOT_IMPLEMENTED,
+            detail=(
+                f"changement de mot de passe admin non supporté pour {t.cms_type!r} "
+                "(capability 'change_password' absente du manifest)"
+            ),
+        )
     node = db.get(Node, t.node_id)
     r = await TenantProvisioner(db).executor.execute(
         node,

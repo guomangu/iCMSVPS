@@ -1,11 +1,11 @@
 """Rendu Jinja2 des Quadlets des 4 CMS : syntaxe, labels :Z, ports, secrets."""
 
 import configparser
-import json
 from pathlib import Path
 
 import pytest
-from jinja2 import Environment, FileSystemLoader
+
+from app.services.cms_templates import load_manifest, render_quadlets, template_names
 
 ROOT = Path(__file__).resolve().parents[2]
 TPL = ROOT / "templates" / "cms"
@@ -13,18 +13,8 @@ TPL = ROOT / "templates" / "cms"
 CMS_TYPES = ["wordpress", "ghost", "drupal", "prestashop"]
 
 
-@pytest.fixture()
-def jinja():
-    return Environment(
-        loader=FileSystemLoader(str(TPL)),
-        keep_trailing_newline=True,
-        trim_blocks=True,
-        lstrip_blocks=True,
-    )
-
-
 def _ctx(cms: str) -> dict:
-    manifest = json.loads((TPL / cms / "manifest.json").read_text())
+    manifest = load_manifest(cms)
     return {
         "tenant": type("T", (), {"slug": "shop1", "uid": 10001, "published_port": 20001})(),
         "uid": 10001,
@@ -38,14 +28,11 @@ def _ctx(cms: str) -> dict:
 
 
 @pytest.mark.parametrize("cms", CMS_TYPES)
-def test_manifest_and_quadlets_render(jinja, cms):
+def test_manifest_and_quadlets_render(cms):
     ctx = _ctx(cms)
-    manifest = json.loads((TPL / cms / "manifest.json").read_text())
-    rendered = {}
-    for tpl in sorted((TPL / cms).glob("*.j2")):
-        name = tpl.name.removesuffix(".j2")
-        rendered[name] = jinja.get_template(f"{cms}/{tpl.name}").render(**ctx)
-    # Fichiers attendus
+    manifest = load_manifest(cms)
+    rendered = render_quadlets(cms, ctx)
+    # Fichiers attendus (spécifiques CMS ou _base via fallback)
     expected_files = ("cms.network", "cms.pod", "cms-db.container", "cms-app.container")
     for name in expected_files:
         assert name in rendered, f"{cms}: {name} manquant"
@@ -70,13 +57,38 @@ def test_manifest_and_quadlets_render(jinja, cms):
         assert parser.sections(), f"{cms}/{name}: aucune section"
 
 
-def test_ghost_uses_mysql8_and_2368(jinja):
+def test_ghost_uses_mysql8_and_2368():
     ctx = _ctx("ghost")
-    manifest = json.loads((TPL / "ghost" / "manifest.json").read_text())
+    manifest = load_manifest("ghost")
     assert manifest["db_image"].startswith("mysql:8")
     assert manifest["app_internal_port"] == 2368
-    app = jinja.get_template("ghost/cms-app.container.j2").render(**ctx)
+    app = render_quadlets("ghost", ctx)["cms-app.container"]
     assert "2368" not in app  # le port interne vit dans le pod
+
+
+def test_no_duplication_of_common_templates():
+    """cms.network.j2 / cms.pod.j2 ne vivent que dans _base/."""
+    for cms in CMS_TYPES:
+        assert not (TPL / cms / "cms.network.j2").exists()
+        assert not (TPL / cms / "cms.pod.j2").exists()
+    assert (TPL / "_base" / "cms.network.j2").is_file()
+    assert (TPL / "_base" / "cms.pod.j2").is_file()
+    for cms in CMS_TYPES:
+        names = template_names(cms)
+        assert "cms.network.j2" in names and "cms.pod.j2" in names
+
+
+def test_capabilities_contract():
+    from app.services.cms_templates import has_capability
+
+    assert has_capability("wordpress", "change_password")
+    assert has_capability("drupal", "change_password")
+    assert not has_capability("ghost", "change_password")
+    assert not has_capability("prestashop", "change_password")
+    # change_password.sh n'existe que là où la capability est déclarée
+    for cms in CMS_TYPES:
+        script = TPL / cms / "change_password.sh"
+        assert script.is_file() == has_capability(cms, "change_password"), cms
 
 
 def test_wordpress_has_cli_and_change_password():
