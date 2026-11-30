@@ -3,9 +3,11 @@
 import asyncio
 
 import httpx
+import pytest
 
+from app.services.dns_providers import NoopDnsProvider, get_dns_provider
+from app.services.dns_providers.infomaniak import InfomaniakDnsProvider
 from app.services.dns_verifier import DnsVerifier
-from app.services.infomaniak_dns import InfomaniakDnsClient
 
 
 class _FakeAnswers(list):
@@ -53,7 +55,7 @@ class TestInfomaniakDns:
                 return httpx.Response(200, json={"data": {"id": 43}})
             return httpx.Response(200, json={"data": {}})
 
-        client = InfomaniakDnsClient(token="tok", zone_id="zone1", base_url="https://api.test")
+        client = InfomaniakDnsProvider(token="tok", zone_id="zone1", base_url="https://api.test")
         client._client = lambda: httpx.AsyncClient(
             base_url=client.base_url,
             headers={"Authorization": "Bearer tok"},
@@ -61,9 +63,9 @@ class TestInfomaniakDns:
             timeout=5,
         )
 
-        out = asyncio.run(client.add_a_record("vps2.example.com", "203.0.113.10"))
+        out = asyncio.run(client.ensure_record("vps2.example.com", "203.0.113.10"))
         assert out == {"id": 43}
-        asyncio.run(client.delete_a_record("vps2.example.com", "203.0.113.10"))
+        asyncio.run(client.delete_record("vps2.example.com", "203.0.113.10"))
         methods = [c[0] for c in calls]
         assert methods == ["POST", "GET", "DELETE"]
         assert calls[0][1] == "/2/dns/zones/zone1/records"
@@ -76,7 +78,9 @@ class TestInfomaniakDns:
             seen["auth"] = request.headers.get("Authorization")
             return httpx.Response(200, json={"data": []})
 
-        client = InfomaniakDnsClient(token="secret-token", zone_id="z", base_url="https://api.test")
+        client = InfomaniakDnsProvider(
+            token="secret-token", zone_id="z", base_url="https://api.test"
+        )
         client._client = lambda: httpx.AsyncClient(
             base_url=client.base_url,
             headers={"Authorization": "Bearer secret-token"},
@@ -85,3 +89,19 @@ class TestInfomaniakDns:
         )
         asyncio.run(client.list_a_records("x.example.com"))
         assert seen["auth"] == "Bearer secret-token"
+
+
+class TestDnsProviderFactory:
+    def test_default_is_infomaniak(self):
+        assert get_dns_provider().provider_name == "infomaniak"
+
+    def test_noop_provider(self):
+        provider = get_dns_provider("noop")
+        assert isinstance(provider, NoopDnsProvider)
+        out = asyncio.run(provider.ensure_record("x.example.com", "203.0.113.10"))
+        assert out["provider"] == "noop" and out["created"] is False
+        asyncio.run(provider.delete_record("x.example.com", "203.0.113.10"))
+
+    def test_unknown_provider_rejected(self):
+        with pytest.raises(ValueError, match="inconnu"):
+            get_dns_provider("dns-exotique")

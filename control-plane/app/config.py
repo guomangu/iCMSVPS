@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     infomaniak_api_token: str = ""
     infomaniak_zone_id: str = ""
     infomaniak_api_base: str = "https://api.infomaniak.com"
+    dns_provider: str = "infomaniak"  # infomaniak | noop (manuel) — extensible
 
     node_public_ip: str = ""
     node_hostname: str = "localhost"

@@ -11,8 +11,8 @@ from app.database import get_db
 from app.models import ApiKey, Domain, Node
 from app.schemas import DomainCreate
 from app.services.caddy_client import CaddyClient
+from app.services.dns_providers import get_dns_provider
 from app.services.dns_verifier import DnsVerifier
-from app.services.infomaniak_dns import InfomaniakDnsClient
 
 router = APIRouter(prefix="/tenants/{tenant_id}/domains", tags=["domains"])
 
@@ -142,5 +142,5 @@ async def verify_domain(
 
 
 async def create_a_record_for_multinode(hostname: str, ip: str) -> dict:
-    """Ajoute un enregistrement A via l'API Infomaniak (mode multi-nœuds)."""
-    return await InfomaniakDnsClient().add_a_record(hostname, ip)
+    """Ajoute un enregistrement A via le fournisseur DNS configuré (multi-nœuds)."""
+    return await get_dns_provider().ensure_record(hostname, ip)
